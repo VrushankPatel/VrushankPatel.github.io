@@ -37,6 +37,59 @@
     }
   });
 
+  function wireBlogList(){
+    const list=document.getElementById("blogList");
+    if(!list)return;
+    const items=[...list.querySelectorAll(".post")];
+    const input=document.getElementById("blogSearch");
+    const empty=document.getElementById("blogEmpty");
+    const controls=document.getElementById("blogControls");
+    const status=document.getElementById("blogStatus");
+    const loadMoreBtn=document.getElementById("blogLoadMore");
+    const pageSize=3;
+    let visibleCount=pageSize;
+
+    function render(){
+      const q=input?input.value.trim().toLowerCase():"";
+      if(q){
+        let count=0;
+        items.forEach(item=>{
+          const visible=item.dataset.search.toLowerCase().includes(q);
+          item.hidden=!visible;
+          if(visible)count++;
+        });
+        if(empty)empty.style.display=count?"none":"block";
+        if(controls)controls.hidden=count===0;
+        if(status)status.textContent=count+" matching "+(count===1?"post":"posts");
+        if(loadMoreBtn)loadMoreBtn.hidden=true;
+      }else{
+        const shown=Math.min(visibleCount,items.length);
+        const remaining=items.length-shown;
+        items.forEach((item,idx)=>{
+          item.hidden=idx>=shown;
+        });
+        if(empty)empty.style.display="none";
+        if(controls)controls.hidden=items.length===0;
+        if(status)status.textContent="Showing "+shown+" of "+items.length+" posts";
+        if(loadMoreBtn){
+          loadMoreBtn.hidden=remaining<=0;
+          if(remaining>0){
+            loadMoreBtn.textContent="Load more ("+remaining+" remaining)";
+          }
+        }
+      }
+    }
+
+    if(input)input.addEventListener("input",render);
+    if(loadMoreBtn){
+      loadMoreBtn.addEventListener("click",function(){
+        visibleCount+=pageSize;
+        render();
+      });
+    }
+    render();
+  }
+
   function wireSearch(id, selector, emptyId){
     const input=document.getElementById(id);
     if(!input)return;
@@ -97,7 +150,11 @@
         viewCache[view]=content.innerHTML;
       }
       viewHost.innerHTML='<button class="view-back" type="button" data-view-target="home">← Overview</button>'+viewCache[view];
-      wireSearch(view==="projects"?"projectSearch":"blogSearch",view==="projects"?".project":".post",view==="projects"?"projectEmpty":"blogEmpty");
+      if(view==="projects"){
+        wireSearch("projectSearch",".project","projectEmpty");
+      }else{
+        wireBlogList();
+      }
       window.scrollTo({top:0,behavior:"smooth"});
     }catch(error){
       viewHost.innerHTML='<div class="view-error">This section could not be loaded right now.</div>';
@@ -112,5 +169,5 @@
     }
   });
   wireSearch("projectSearch",".project","projectEmpty");
-  wireSearch("blogSearch",".post","blogEmpty");
+  wireBlogList();
 })();
