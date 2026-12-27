@@ -1,15 +1,14 @@
 # Vrushank Patel Portfolio
 
-- `index.html` — compact visual résumé homepage
-- `projects.html` — projects
-- `blog.html` — blog listing
-- `blogs/*.html` — standalone blog articles
+Static HTML/CSS/JS portfolio — no build step required.
 
-Shared design system:
-- `assets/css/site.css`
-- `assets/js/site.js`
+- `index.html` — editorial engineer dossier (hero, proof strip, experience & internal tooling, featured projects, recent writing, core stack, contact)
+- `projects.html` — searchable project listing
+- `blog.html` — searchable writing index with Load more pagination (3 per page) covering local engineering notes and Medium stories
+- `blogs/*.html` — standalone engineering articles
 
-Dark mode is the default. The theme preference is stored in localStorage.
-Replace `assets/img/Hero.png` with your square portrait.
-
-The six blog article body regions are preserved from the supplied original HTML files; only the surrounding site shell/navigation was replaced so that all pages share the same header, theme, and responsive design.
+Shared assets:
+- `assets/css/site.css` — unified light/dark design system
+- `assets/js/site.js` — theme persistence (`vrushank-theme`, defaults to light), mobile nav, copy-email, scroll spy, search, and pagination
+- `assets/img/hero.webp` / `og-portrait.jpg` — optimized portrait assets
+- `assets/img/favicon.svg` — site favicon

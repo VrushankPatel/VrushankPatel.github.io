@@ -3,14 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#05070a">
+<meta name="theme-color" content="#f6f7f9">
+<link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <title>Kubernetes StatefulSet Gotchas in Production — Vrushank Patel</title>
 <meta name="description" content="A production-focused analysis of Kubernetes StatefulSets. Understanding OrderedReady rollout blocks, PVC garbage collection races, and how node drains bypass ordinal guarantees.">
 <link rel="stylesheet" href="../assets/css/site.css">
 <script>(function(){try{document.documentElement.dataset.theme=localStorage.getItem("vrushank-theme")==="dark"?"dark":"light"}catch(e){}})();</script>
 </head>
 <body>
-<header class="site-header"><div class="container nav"><a class="brand" href="../index.html"><span class="brand-mark">VP</span><span>Vrushank Patel</span></a><div class="nav-right"><nav class="nav-links" data-nav><a class="nav-link" data-nav-link href="../index.html">Home</a><a class="nav-link" data-nav-link href="../projects.html">Projects</a><a class="nav-link active" data-nav-link href="../blog.html">Blog</a><a class="nav-link" data-nav-link href="https://github.com/VrushankPatel" target="_blank" rel="noreferrer">GitHub ↗</a><a class="nav-link" data-nav-link href="https://www.linkedin.com/in/vrushank-patel-69b682180/" target="_blank" rel="noreferrer">LinkedIn ↗</a></nav><button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle theme">☀</button><button class="menu-btn" type="button" data-menu-toggle aria-expanded="false" aria-label="Open navigation">☰</button></div></div></header>
+<header class="site-header"><div class="container nav"><a class="brand" href="../index.html"><span class="brand-mark">VP</span><span>Vrushank Patel</span></a><div class="nav-right"><nav class="nav-links" data-nav><a class="nav-link" data-nav-link href="../index.html">Home</a><a class="nav-link" data-nav-link href="../projects.html">Projects</a><a class="nav-link active" data-nav-link href="../blog.html">Writing</a><a class="nav-link" data-nav-link href="../Vrushank_Resume.pdf" target="_blank" rel="noreferrer">Résumé ↗</a><a class="nav-link" data-nav-link href="https://github.com/VrushankPatel" target="_blank" rel="noreferrer">GitHub ↗</a></nav><button class="icon-btn" type="button" data-theme-toggle aria-label="Switch to dark mode">☾</button><button class="menu-btn" type="button" data-menu-toggle aria-expanded="false" aria-label="Open navigation">☰</button></div></div></header>
 <main><article class="article"><div class="eyebrow">Engineering Notes</div><div class="art-meta">
 <span>2025 · 07</span>
 <span>•</span>
@@ -184,6 +188,6 @@ spec:
       <p>StatefulSets are excellent for workloads that require stable names and ordinal properties, such as primary-replica database clusters or consensus engines. However, the ordering guarantees add operational complexity and increase the risk of blocked rollouts.</p>
 
       <p>If your application can handle data replication internally and does not require fixed names or ordinal guarantees, standard Deployment configurations are often simpler. Systems built for stateless tiering or fully dynamic peer-to-peer data replication, where nodes auto-discover peers without relying on fixed network identities, can run effectively under standard Deployments, allowing the scheduler to manage evictions and rollouts without ordinal constraints.</p>
-    </div><div class="article-footer"><span>© 2026 Vrushank Patel</span><span><a href="../blog.html">← Back to Blog</a> · <a href="../projects.html">Projects</a></span></div></article></main>
+    </div><div class="article-footer"><span>© 2026 Vrushank Patel</span><span><a href="../blog.html">← Back to Writing</a> · <a href="../projects.html">Projects</a></span></div></article></main>
 <script src="../assets/js/site.js" defer></script>
 </body></html>

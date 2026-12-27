@@ -3,14 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#05070a">
+<meta name="theme-color" content="#f6f7f9">
+<link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <title>The Backpressure Problem No One Talks About — Vrushank Patel</title>
 <meta name="description" content="A technical deep dive into backpressure in Kafka-based systems. Why Kafka consumer lag is a symptom, not a mechanism, and how async boundaries silently break downstream pipelines.">
 <link rel="stylesheet" href="../assets/css/site.css">
 <script>(function(){try{document.documentElement.dataset.theme=localStorage.getItem("vrushank-theme")==="dark"?"dark":"light"}catch(e){}})();</script>
 </head>
 <body>
-<header class="site-header"><div class="container nav"><a class="brand" href="../index.html"><span class="brand-mark">VP</span><span>Vrushank Patel</span></a><div class="nav-right"><nav class="nav-links" data-nav><a class="nav-link" data-nav-link href="../index.html">Home</a><a class="nav-link" data-nav-link href="../projects.html">Projects</a><a class="nav-link active" data-nav-link href="../blog.html">Blog</a><a class="nav-link" data-nav-link href="https://github.com/VrushankPatel" target="_blank" rel="noreferrer">GitHub ↗</a><a class="nav-link" data-nav-link href="https://www.linkedin.com/in/vrushank-patel-69b682180/" target="_blank" rel="noreferrer">LinkedIn ↗</a></nav><button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle theme">☀</button><button class="menu-btn" type="button" data-menu-toggle aria-expanded="false" aria-label="Open navigation">☰</button></div></div></header>
+<header class="site-header"><div class="container nav"><a class="brand" href="../index.html"><span class="brand-mark">VP</span><span>Vrushank Patel</span></a><div class="nav-right"><nav class="nav-links" data-nav><a class="nav-link" data-nav-link href="../index.html">Home</a><a class="nav-link" data-nav-link href="../projects.html">Projects</a><a class="nav-link active" data-nav-link href="../blog.html">Writing</a><a class="nav-link" data-nav-link href="../Vrushank_Resume.pdf" target="_blank" rel="noreferrer">Résumé ↗</a><a class="nav-link" data-nav-link href="https://github.com/VrushankPatel" target="_blank" rel="noreferrer">GitHub ↗</a></nav><button class="icon-btn" type="button" data-theme-toggle aria-label="Switch to dark mode">☾</button><button class="menu-btn" type="button" data-menu-toggle aria-expanded="false" aria-label="Open navigation">☰</button></div></div></header>
 <main><article class="article"><div class="eyebrow">Engineering Notes</div><div class="art-meta">
 <span>2025 · 11</span>
 <span>•</span>
@@ -55,9 +59,9 @@ Time to Data Loss = 864,000,000 records / 3,000 records/sec = 288,000 seconds = 
       
       <p>The most dangerous flow control failures do not occur on the Kafka broker, but inside the consumer application's memory space. This happens when developers introduce asynchronous boundaries without matching flow control mechanics.</p>
 
-      <p>A standard Kafka consumer architecture runs a loop that calls `KafkaConsumer.poll()` to retrieve batches of records. In a simple synchronous implementation, the thread processes the batch and then polls again. If processing is slow, the thread delays the next poll, naturally throttling the consumption rate from the broker. This is a crude but safe form of backpressure.</p>
+      <p>A standard Kafka consumer architecture runs a loop that calls <code>KafkaConsumer.poll()</code> to retrieve batches of records. In a simple synchronous implementation, the thread processes the batch and then polls again. If processing is slow, the thread delays the next poll, naturally throttling the consumption rate from the broker. This is a crude but safe form of backpressure.</p>
 
-      <p>To increase throughput, engineers often decouple the polling thread from the processing logic using thread pools or reactive pipelines. The polling thread hands off the retrieved batches to an in-memory queue, and immediately calls `poll()` again to fetch more data. This is where backpressure breaks.</p>
+      <p>To increase throughput, engineers often decouple the polling thread from the processing logic using thread pools or reactive pipelines. The polling thread hands off the retrieved batches to an in-memory queue, and immediately calls <code>poll()</code> again to fetch more data. This is where backpressure breaks.</p>
 
       <div class="diagram">
 +--------------------------------------------------------+
@@ -214,13 +218,13 @@ Time to Data Loss = 864,000,000 records / 3,000 records/sec = 288,000 seconds = 
       <p>This pipeline executes the following loop:</p>
       <ol>
         <li>The consumer polls Kafka for a batch of records.</li>
-        <li>Before pushing the batch into the internal worker queue, it checks the current queue size. If the queue length exceeds the configured threshold, e.g. 256 records, the consumer suspends polling by calling `pause(assignedPartitions)`.</li>
-        <li>The consumer continues to execute the event loop, calling `poll(0)` to maintain connection heartbeats with the Kafka coordinator. This prevents the broker from assuming the consumer is dead and triggering a group rebalance.</li>
-        <li>As worker threads process records and write them to the database, the queue size drops. Once the queue length falls below a low water mark, the loop calls `resume(assignedPartitions)`.</li>
+        <li>Before pushing the batch into the internal worker queue, it checks the current queue size. If the queue length exceeds the configured threshold, e.g. 256 records, the consumer suspends polling by calling <code>pause(assignedPartitions)</code>.</li>
+        <li>The consumer continues to execute the event loop, calling <code>poll(0)</code> to maintain connection heartbeats with the Kafka coordinator. This prevents the broker from assuming the consumer is dead and triggering a group rebalance.</li>
+        <li>As worker threads process records and write them to the database, the queue size drops. Once the queue length falls below a low water mark, the loop calls <code>resume(assignedPartitions)</code>.</li>
         <li>Normal polling resume, and new data is retrieved from the broker. The data queues safely in Kafka rather than consuming JVM heap.</li>
       </ol>
 
-      <p>This reactive loop requires careful tuning of the `max.poll.interval.ms` configuration. If the downstream database experiences a long block (such as during a database schema change), the consumer may take longer than `max.poll.interval.ms` to process the buffered records. If this happens, the coordinator will mark the consumer dead and trigger a rebalance, which can worsen the database overload. Always set `max.poll.interval.ms` to a value higher than your maximum expected database write timeout multiplied by your batch size.</p>
+      <p>This reactive loop requires careful tuning of the <code>max.poll.interval.ms</code> configuration. If the downstream database experiences a long block (such as during a database schema change), the consumer may take longer than <code>max.poll.interval.ms</code> to process the buffered records. If this happens, the coordinator will mark the consumer dead and trigger a rebalance, which can worsen the database overload. Always set <code>max.poll.interval.ms</code> to a value higher than your maximum expected database write timeout multiplied by your batch size.</p>
 
       <h2>The Monitoring Checklist</h2>
       
@@ -232,6 +236,6 @@ Time to Data Loss = 864,000,000 records / 3,000 records/sec = 288,000 seconds = 
         <li><strong>Time to Retention Expiry:</strong> Create a calculated metric dividing the current partition lag by the net lag growth rate, and trigger pages if this time is less than 3 hours. This warns you of incoming data deletion.</li>
         <li><strong>Rebalance Counts:</strong> Track the rate of consumer group rebalance events. High rebalance rates indicate poll timeouts caused by slow processing threads or undersized poll intervals.</li>
       </ul>
-    </div><div class="article-footer"><span>© 2026 Vrushank Patel</span><span><a href="../blog.html">← Back to Blog</a> · <a href="../projects.html">Projects</a></span></div></article></main>
+    </div><div class="article-footer"><span>© 2026 Vrushank Patel</span><span><a href="../blog.html">← Back to Writing</a> · <a href="../projects.html">Projects</a></span></div></article></main>
 <script src="../assets/js/site.js" defer></script>
 </body></html>

@@ -3,14 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#05070a">
+<meta name="theme-color" content="#f6f7f9">
+<link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <title>Raft Is Not Magic: What the Paper Does Not Explain — Vrushank Patel</title>
 <meta name="description" content="A deep dive into the operational gaps of the Raft consensus algorithm. Why production implementations like etcd and TiKV require pre-vote, leader leases, and chunked snapshots.">
 <link rel="stylesheet" href="../assets/css/site.css">
 <script>(function(){try{document.documentElement.dataset.theme=localStorage.getItem("vrushank-theme")==="dark"?"dark":"light"}catch(e){}})();</script>
 </head>
 <body>
-<header class="site-header"><div class="container nav"><a class="brand" href="../index.html"><span class="brand-mark">VP</span><span>Vrushank Patel</span></a><div class="nav-right"><nav class="nav-links" data-nav><a class="nav-link" data-nav-link href="../index.html">Home</a><a class="nav-link" data-nav-link href="../projects.html">Projects</a><a class="nav-link active" data-nav-link href="../blog.html">Blog</a><a class="nav-link" data-nav-link href="https://github.com/VrushankPatel" target="_blank" rel="noreferrer">GitHub ↗</a><a class="nav-link" data-nav-link href="https://www.linkedin.com/in/vrushank-patel-69b682180/" target="_blank" rel="noreferrer">LinkedIn ↗</a></nav><button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle theme">☀</button><button class="menu-btn" type="button" data-menu-toggle aria-expanded="false" aria-label="Open navigation">☰</button></div></div></header>
+<header class="site-header"><div class="container nav"><a class="brand" href="../index.html"><span class="brand-mark">VP</span><span>Vrushank Patel</span></a><div class="nav-right"><nav class="nav-links" data-nav><a class="nav-link" data-nav-link href="../index.html">Home</a><a class="nav-link" data-nav-link href="../projects.html">Projects</a><a class="nav-link active" data-nav-link href="../blog.html">Writing</a><a class="nav-link" data-nav-link href="../Vrushank_Resume.pdf" target="_blank" rel="noreferrer">Résumé ↗</a><a class="nav-link" data-nav-link href="https://github.com/VrushankPatel" target="_blank" rel="noreferrer">GitHub ↗</a></nav><button class="icon-btn" type="button" data-theme-toggle aria-label="Switch to dark mode">☾</button><button class="menu-btn" type="button" data-menu-toggle aria-expanded="false" aria-label="Open navigation">☰</button></div></div></header>
 <main><article class="article"><div class="eyebrow">Engineering Notes</div><div class="art-meta">
 <span>2025 · 02</span>
 <span>•</span>
@@ -65,7 +69,7 @@ Result: Term remains at 1. No disruption occurs when partition heals.</div>
 
       <p>In a production system, this backtracking repair process can be expensive. If a follower has been offline or partitioned for a long time, the gap between the leader's log and the follower's log can span millions of entries. If the leader has already compacted its log (by generating a snapshot and deleting old log segments), it cannot backtrack far enough to find the common prefix. In this case, the leader must trigger a full snapshot transfer.</p>
 
-      <p>Even if the log has not been compacted, sending a long sequence of backtracking RPCs introduces CPU and network overhead. In a Go implementation writeup by Viraj Bhartiya, the author notes that backtracking one entry at a time under high write amplification can stall the consensus loop. Production systems optimize this by implementing fast recovery backtracking. When a follower rejects an `AppendEntries` RPC, it returns additional metadata, such as the term of the conflicting entry and the first index of that term. This allows the leader to decrement `nextIndex` by entire terms in a single round trip, reducing the time to align logs.</p>
+      <p>Even if the log has not been compacted, sending a long sequence of backtracking RPCs introduces CPU and network overhead. In a Go implementation writeup by Viraj Bhartiya, the author notes that backtracking one entry at a time under high write amplification can stall the consensus loop. Production systems optimize this by implementing fast recovery backtracking. When a follower rejects an <code>AppendEntries</code> RPC, it returns additional metadata, such as the term of the conflicting entry and the first index of that term. This allows the leader to decrement <code>nextIndex</code> by entire terms in a single round trip, reducing the time to align logs.</p>
 
       <h2>The Commit-Current-Term-Only Rule</h2>
       
@@ -158,6 +162,6 @@ func (rf *Raft) updateCommitIndex() {
         <li><strong>Monitor Log Divergence Depth:</strong> Track the difference between the leader's log end index and each follower's <code>matchIndex</code>. A growing gap indicates a slow follower that is at risk of falling behind the compaction threshold, which would trigger a costly snapshot transfer.</li>
         <li><strong>Configure Odd-Numbered Sizing:</strong> Deploy clusters with an odd number of members (typically 3 or 5). An even-numbered cluster (such as 4 nodes) requires a majority of 3 nodes to agree, meaning it can only tolerate 1 failure. A 3 node cluster also tolerates 1 failure, but requires fewer resources and avoids majority tie scenarios during partitions.</li>
       </ul>
-    </div><div class="article-footer"><span>© 2026 Vrushank Patel</span><span><a href="../blog.html">← Back to Blog</a> · <a href="../projects.html">Projects</a></span></div></article></main>
+    </div><div class="article-footer"><span>© 2026 Vrushank Patel</span><span><a href="../blog.html">← Back to Writing</a> · <a href="../projects.html">Projects</a></span></div></article></main>
 <script src="../assets/js/site.js" defer></script>
 </body></html>

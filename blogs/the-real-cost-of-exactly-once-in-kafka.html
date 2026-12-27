@@ -3,20 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#05070a">
+<meta name="theme-color" content="#f6f7f9">
+<link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <title>The Real Cost of Exactly-Once in Kafka — Vrushank Patel</title>
 <meta name="description" content="A detailed analysis of Kafka Transactions and Exactly-Once Semantics (EOS). Understanding transaction coordinator bottlenecks, producer fencing, and the latency tax of read_committed isolation.">
 <link rel="stylesheet" href="../assets/css/site.css">
 <script>(function(){try{document.documentElement.dataset.theme=localStorage.getItem("vrushank-theme")==="dark"?"dark":"light"}catch(e){}})();</script>
 </head>
 <body>
-<header class="site-header"><div class="container nav"><a class="brand" href="../index.html"><span class="brand-mark">VP</span><span>Vrushank Patel</span></a><div class="nav-right"><nav class="nav-links" data-nav><a class="nav-link" data-nav-link href="../index.html">Home</a><a class="nav-link" data-nav-link href="../projects.html">Projects</a><a class="nav-link active" data-nav-link href="../blog.html">Blog</a><a class="nav-link" data-nav-link href="https://github.com/VrushankPatel" target="_blank" rel="noreferrer">GitHub ↗</a><a class="nav-link" data-nav-link href="https://www.linkedin.com/in/vrushank-patel-69b682180/" target="_blank" rel="noreferrer">LinkedIn ↗</a></nav><button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle theme">☀</button><button class="menu-btn" type="button" data-menu-toggle aria-expanded="false" aria-label="Open navigation">☰</button></div></div></header>
+<header class="site-header"><div class="container nav"><a class="brand" href="../index.html"><span class="brand-mark">VP</span><span>Vrushank Patel</span></a><div class="nav-right"><nav class="nav-links" data-nav><a class="nav-link" data-nav-link href="../index.html">Home</a><a class="nav-link" data-nav-link href="../projects.html">Projects</a><a class="nav-link active" data-nav-link href="../blog.html">Writing</a><a class="nav-link" data-nav-link href="../Vrushank_Resume.pdf" target="_blank" rel="noreferrer">Résumé ↗</a><a class="nav-link" data-nav-link href="https://github.com/VrushankPatel" target="_blank" rel="noreferrer">GitHub ↗</a></nav><button class="icon-btn" type="button" data-theme-toggle aria-label="Switch to dark mode">☾</button><button class="menu-btn" type="button" data-menu-toggle aria-expanded="false" aria-label="Open navigation">☰</button></div></div></header>
 <main><article class="article"><div class="eyebrow">Engineering Notes</div><div class="art-meta">
 <span>2024 · 03</span>
 <span>•</span>
 <span>10 min read</span>
 </div><h1 class="article-title">The Real Cost of Exactly-Once in Kafka</h1><div class="article-body">
-      <p>A billing and transaction processing system was configured to use Apache Kafka. To ensure that payment events were neither duplicated nor lost during network partitions, the development team enabled Exactly-Once Semantics (EOS) by configuring a `transactional.id` on their producers and setting the consumer isolation level to `read_committed`. They expected a minor performance penalty in exchange for strong consistency. Instead, performance testing showed that producer write latency jumped by 2x to 3x, and overall pipeline throughput dropped by nearly 35%. The team was forced to delay their production release to re engineer their batching and commit patterns.</p>
+      <p>A billing and transaction processing system was configured to use Apache Kafka. To ensure that payment events were neither duplicated nor lost during network partitions, the development team enabled Exactly-Once Semantics (EOS) by configuring a <code>transactional.id</code> on their producers and setting the consumer isolation level to <code>read_committed</code>. They expected a minor performance penalty in exchange for strong consistency. Instead, performance testing showed that producer write latency jumped by 2x to 3x, and overall pipeline throughput dropped by nearly 35%. The team was forced to delay their production release to re engineer their batching and commit patterns.</p>
 
       <p>Exactly-Once Semantics in Kafka is an engineering achievement, but it is not a free performance upgrade. Achieving exactly-once guarantees across distributed systems requires coordination. To evaluate whether EOS is appropriate for your workloads, you must understand the mechanical costs under the hood: the two-phase commit protocol, epoch based producer fencing, and the impact of read isolation levels on consumer latency.</p>
 
@@ -62,10 +66,10 @@ Result: Broker ignores duplicate, returns success Ack. No duplicates written.</d
         <li><strong>Producer Initialization:</strong> The producer registers its configured <code>transactional.id</code> with the Transaction Coordinator using the <code>InitTransactions()</code> API. The coordinator maps this ID to a PID, increments the producer's epoch counter, and writes this mapping to the <code>__transaction_state</code> topic.</li>
         <li><strong>Beginning the Transaction:</strong> The producer calls <code>beginTransaction()</code>. This is a local operation that initializes the internal transaction state buffer.</li>
         <li><strong>Registering Partitions:</strong> Before sending messages to a topic partition, the producer sends an <code>AddPartitionsToTxnRequest</code> to the coordinator. The coordinator writes a log entry marking those partitions as part of the active transaction. This write must be replicated and committed to disk before the producer is permitted to send the actual data.</li>
-        <li><strong>Writing Data:</strong> The producer sends the message batches to the target brokers using standard produce requests. These messages contain the PID and epoch headers, and the broker writes them to the partition logs. However, these messages are not yet visible to consumers configured with `read_committed` isolation.</li>
-        <li><strong>Initiating Commit:</strong> The producer calls <code>commitTransaction()</code>. It sends an <code>EndTxnRequest</code> to the coordinator. The coordinator writes a `PrepareCommit` state transition to the <code>__transaction_state</code> log.</li>
-        <li><strong>Writing Transaction Markers:</strong> The coordinator writes a special control batch called a **transaction marker** (either <code>COMMIT</code> or <code>ABORT</code>) to every topic partition involved in the transaction. This marker tells downstream consumers whether to emit or discard the preceding message batches.</li>
-        <li><strong>Completing the Transaction:</strong> Once all transaction markers are acknowledged by the partition leaders, the coordinator writes a `CompleteCommit` entry to the transaction log, completing the lifecycle.</li>
+        <li><strong>Writing Data:</strong> The producer sends the message batches to the target brokers using standard produce requests. These messages contain the PID and epoch headers, and the broker writes them to the partition logs. However, these messages are not yet visible to consumers configured with <code>read_committed</code> isolation.</li>
+        <li><strong>Initiating Commit:</strong> The producer calls <code>commitTransaction()</code>. It sends an <code>EndTxnRequest</code> to the coordinator. The coordinator writes a <code>PrepareCommit</code> state transition to the <code>__transaction_state</code> log.</li>
+        <li><strong>Writing Transaction Markers:</strong> The coordinator writes a special control batch called a <strong>transaction marker</strong> (either <code>COMMIT</code> or <code>ABORT</code>) to every topic partition involved in the transaction. This marker tells downstream consumers whether to emit or discard the preceding message batches.</li>
+        <li><strong>Completing the Transaction:</strong> Once all transaction markers are acknowledged by the partition leaders, the coordinator writes a <code>CompleteCommit</code> entry to the transaction log, completing the lifecycle.</li>
       </ol>
 
       <p>This multi step protocol is what guarantees atomic writes across partitions. If a producer crashes mid transaction, the coordinator will eventually time out the session and write <code>ABORT</code> markers to the target partitions, ensuring that partial writes are discarded by downstream consumers.</p>
@@ -84,7 +88,7 @@ Result: Broker ignores duplicate, returns success Ack. No duplicates written.</d
       <p>The consumer reads messages sequentially as soon as they are written to the partition log. The consumer ignores transaction boundaries and commits. It will return aborted messages and uncommitted messages immediately. While this mode has zero latency overhead, it provides no consistency guarantees.</p>
 
       <h3>read_committed</h3>
-      <p>The consumer is restricted. It will only return messages that are part of committed transactions, or messages that are written without a transaction. If the consumer encounters a message batch from an open transaction, it will buffer that message in memory and block. The consumer cannot progress past the **Last Stable Offset (LSO)**, which is the offset of the first active transaction currently open in the partition.</p>
+      <p>The consumer is restricted. It will only return messages that are part of committed transactions, or messages that are written without a transaction. If the consumer encounters a message batch from an open transaction, it will buffer that message in memory and block. The consumer cannot progress past the <strong>Last Stable Offset (LSO)</strong>, which is the offset of the first active transaction currently open in the partition.</p>
 
       <p>This blocking behavior introduces a significant latency tax. If your producers commit transactions every 1 second, a consumer operating with <code>read_committed</code> must wait up to 1 second before it can read any messages written after the start of that transaction, even if the messages themselves were processed in milliseconds. The end to end latency of your pipeline becomes bound to the commit frequency of your producers.</p>
 
@@ -164,6 +168,6 @@ transaction.timeout.ms=15000</code></pre>
       <p>Exactly-Once Semantics is essential for financial transaction pipelines, ledger accounting, and key value enrichment stores where duplicate records corrupt the system state.</p>
 
       <p>However, for telemetry data, web analytics, metric collection, or logging pipelines, the cost of transactions is not justified. In these environments, you should use an idempotent producer (to prevent duplicates on network retries) and accept at-least-once consumer delivery. This combination keeps throughput high and latency low while avoiding the two-phase commit overhead.</p>
-    </div><div class="article-footer"><span>© 2026 Vrushank Patel</span><span><a href="../blog.html">← Back to Blog</a> · <a href="../projects.html">Projects</a></span></div></article></main>
+    </div><div class="article-footer"><span>© 2026 Vrushank Patel</span><span><a href="../blog.html">← Back to Writing</a> · <a href="../projects.html">Projects</a></span></div></article></main>
 <script src="../assets/js/site.js" defer></script>
 </body></html>
