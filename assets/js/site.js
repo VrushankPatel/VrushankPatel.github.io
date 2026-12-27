@@ -180,6 +180,25 @@
     sections.forEach(function (s) { observer.observe(s); });
   }
 
+  function wireExperienceCounter() {
+    const startYear = 2019;
+    const startMonth = 11; // December (0-indexed)
+    const now = new Date();
+    const totalMonths = Math.max(0, (now.getFullYear() - startYear) * 12 + (now.getMonth() - startMonth));
+    const years = Math.floor(totalMonths / 12);
+    const hasRemainder = totalMonths % 12 > 0;
+    const shortLabel = years + (hasRemainder ? "+ yrs" : " yrs");
+    const longLabel = years + (hasRemainder ? "+ years" : " years");
+
+    document.querySelectorAll("[data-exp-short]").forEach(function (el) {
+      el.textContent = shortLabel;
+    });
+    document.querySelectorAll("[data-exp-text]").forEach(function (el) {
+      el.textContent = longLabel;
+    });
+  }
+
+  wireExperienceCounter();
   wireSearch("projectSearch", ".project", "projectEmpty");
   wireBlogList();
   wireScrollSpy();

@@ -102,16 +102,16 @@
       {Senior Software Developer}{Nov 2022 - Present}
       \resumeItemListStart
         \item Developed and optimized a high speed order matching and execution system using Java and Spring Framework, delivering customer tailored enhancements for Forex, Equities, and Crypto across LATAM, US, and EU markets.
-        \item Led onsite acceptance testing in Colombia for an equity trading platform processing 500M+ daily volume, executing full overnight release cycles end to end and confirming clean deliveries with zero rollbacks.
+        \item Led onsite acceptance testing in Colombia for an equity trading platform processing 500M+ daily shares traded, executing full overnight release cycles end to end and confirming clean deliveries with zero rollbacks.
         \item Migrated matching engine deployments from static, dedicated EC2 hosts to Amazon EKS, enabling the team to run multiple concurrent releases and batch test across isolated namespaces in parallel, with ingress based routing giving full control over traffic per environment.
-        \item Developed a custom Kubernetes operator framework to streamline Amazon EKS and EKS A deployments, designing partitioned Helm layouts that cut deployment setup time significantly.
+        \item Developed a custom Kubernetes operator framework to streamline Amazon EKS and EKS Anywhere deployments, designing partitioned Helm layouts to cut deployment setup time.
         \item Internal tools built from scratch to boost team productivity:
           % Sublist hollow circle
           \begin{itemize}[leftmargin=0.2in, label={$\circ$}]
             \item \textbf{KDebug}, a debugging utility for Kubernetes hosted system pods that automates debugger port discovery, local port forwarding, and reattachment handling, cutting remote debugging setup time in non local environments.
             \item \textbf{Layout Visualizer}, a pipeline integrated tool converting deployment layout YAML into graphical views, helping teams review pod counts, replication setup, and config changes from Artifactory release artifacts.
             \item \textbf{TerraViz}, a Terraform plan visualization tool for the ops team with expandable and collapsible views to inspect the terraform plan for infrastructure changes more easily.
-            \item \textbf{EqlipseMCP}, an MCP server that lets users operate the trading system through natural language via GitHub Copilot with guardrails and HIIT controlling what actions are permitted.
+            \item \textbf{EqlipseMCP}, an MCP server that lets users operate the trading system through natural language via GitHub Copilot with guardrails and HITL controlling what actions are permitted.
           \end{itemize}
       \resumeItemListEnd
 
@@ -121,7 +121,7 @@
       \resumeItemListStart
         \item Developed and modernized backend systems for banking and financial clients using Java, Spring Boot, Apache Camel, and Docker, delivering secure and scalable applications.
         \item Designed and implemented Apache Camel routes to process and route SWIFT MT and ISO 20022 messages across DB, filesystem, HTTP, SOAP, and MQ endpoints, improving integration between front office and core banking systems and reducing message latency.
-        \item Migrated a legacy Pro C based system to a modular Java architecture using Spring Boot, JPA, and Spring Security, and built REST APIs for reconciliation, settlement, dispute management, and corporate card operations.
+        \item Migrated a legacy Pro*C based system to a modular Java architecture using Spring Boot, JPA, and Spring Security, and built REST APIs for reconciliation, settlement, dispute management, and corporate card operations.
         \item Built an internal automation tool using Python and FastAPI to generate Java entities and mappings from SQL procedures and SWIFT message definitions, improving developer productivity and reducing manual mapping errors.
       \resumeItemListEnd
 
@@ -139,9 +139,8 @@
 \section{Skills}
  \resumeSubHeadingListStart
    \item{
-     \textbf{Languages}{: Java, Python, SQL}
-     \hfill
-     \textbf{Technologies}{: Kafka, AWS, Docker, Gitlab CI/CD}
+     \textbf{Languages}{: Java, Python, SQL} \\
+     \textbf{Technologies}{: Spring, Kafka, AWS, Kubernetes, Helm, Terraform, Docker, Gitlab CI/CD}
    }
  \resumeSubHeadingListEnd
  
